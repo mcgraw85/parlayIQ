@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParlayIQ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1019;color:#fff;font-family:Arial,sans-serif;padding:20px}
+header{margin:10px 0 25px}
+.logo{font-size:30px;font-weight:900;letter-spacing:1px}
+.logo span{color:#36e58a}
+.sub{font-size:11px;color:#9aa6b5;letter-spacing:1px;margin-top:5px}
+.panel{background:#151e2b;border:1px solid #263447;border-radius:16px;padding:16px;margin:16px 0}
+h2{font-size:15px;margin:0 0 14px}
+.tabs{display:flex;gap:10px}
+button,select,input{font:inherit}
+.tabs button{flex:1;padding:13px;border:0;border-radius:10px;background:#263447;color:white;font-weight:bold}
+.tabs button.active,.primary{background:#36e58a;color:#07130c}
+.statrow{display:flex;justify-content:space-between;gap:10px}
+.stat{color:#aab5c3;font-size:12px}
+.big{font-size:27px;font-weight:bold;color:#36e58a;margin-top:7px}
+label{display:block;font-size:12px;color:#aab5c3;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #34445a;border-radius:9px;background:#0d1521;color:white}
+.primary{width:100%;padding:14px;border:0;border-radius:10px;font-weight:bold;margin-top:14px}
+.pick{padding:13px;background:#0d1521;border-radius:11px;margin:10px 0}
+.picktop{display:flex;justify-content:space-between;gap:10px}
+.muted{font-size:12px;color:#aab5c3;margin-top:6px}
+.green{color:#36e58a}
+.pick button{background:transparent;border:0;color:#ff7777}
+.smallbtn{padding:8px 10px;border:1px solid #34445a;border-radius:8px;color:white;background:#182435}
+footer{font-size:11px;color:#8995a5;line-height:1.5;margin:20px 0}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">PARLAY<span>IQ</span></div>
+ <div class="sub">SPORTS ANALYTICS & PARLAY BUILDER</div>
+</header>
+
+<div class="tabs">
+ <button id="nba" class="active" onclick="setSport('NBA')">NBA</button>
+ <button id="nfl" onclick="setSport('NFL')">NFL</button>
+</div>
+
+<section class="panel">
+ <h2>PARLAY ANALYSIS</h2>
+ <div class="statrow">
+  <div><div class="stat">SELECTED LEGS</div><div class="big" id="legs">0</div></div>
+  <div><div class="stat">COMBINED ESTIMATE</div><div class="big" id="prob">--</div></div>
+  <div><div class="stat">FAIR ODDS</div><div class="big" id="odds">--</div></div>
+ </div>
+</section>
+
+<section class="panel">
+ <h2>ADD A PLAYER PROP</h2>
+ <label>Player name</label><input id="player" placeholder="Player name">
+ <label>Matchup</label><input id="matchup" placeholder="Team vs Team">
+ <label>Market</label>
+ <select id="market">
+  <option>Points</option><option>Rebounds</option><option>Assists</option>
+  <option>Three Pointers</option><option>Passing Yards</option>
+  <option>Receiving Yards</option><option>Rushing Yards</option>
+  <option>Touchdowns</option>
+ </select>
+ <label>Prop line</label><input id="line" type="number" step="0.5" placeholder="Example: 25.5">
+ <label>Direction</label>
+ <select id="direction"><option>Over</option><option>Under</option></select>
+ <label>Your estimated probability (%)</label>
+ <input id="probability" type="number" min="1" max="99" placeholder="55">
+ <button class="primary" onclick="addPick()">ADD PICK</button>
+</section>
+
+<section class="panel">
+ <h2>AVAILABLE PICKS</h2>
+ <div id="picks"></div>
+</section>
+
+<section class="panel">
+ <h2>YOUR PARLAY</h2>
+ <div id="parlay">Select picks above to build your parlay.</div>
+ <button class="primary" onclick="clearParlay()">CLEAR PARLAY</button>
+</section>
+
+<footer>
+DEMO VERSION — Sample picks are fictional. Probabilities are estimates entered by the user, not verified predictions. Multiplication assumes independent outcomes. Same-game picks may be correlated. No outcome is guaranteed.
+</footer>
+
+<script>
+let sport="NBA";
+let picks=[];
+let selected=new Set();
+
+function setSport(s){
+ sport=s;
+ document.getElementById("nba").classList.toggle("active",s==="NBA");
+ document.getElementById("nfl").classList.toggle("active",s==="NFL");
+ render();
+}
+
+function addPick(){
+ const player=document.getElementById("player").value.trim();
+ const matchup=document.getElementById("matchup").value.trim();
+ const line=Number(document.getElementById("line").value);
+ const probability=Number(document.getElementById("probability").value);
+ if(!player||!matchup||document.getElementById("line").value===""||
+ !Number.isFinite(line)||!Number.isFinite(probability)||probability<=0||probability>=100){
+  alert("Enter a player, matchup, line, and probability between 1 and 99.");
+  return;
+ }
+ picks.push({
+  id:Date.now()+Math.random(),
+  sport,player,matchup,line,probability,
+  market:document.getElementById("market").value,
+  direction:document.getElementById("direction").value
+ });
+ document.getElementById("player").value="";
+ document.getElementById("matchup").value="";
+ document.getElementById("line").value="";
+ document.getElementById("probability").value="";
+ render();
+}
+
+function toggle(id){
+ if(selected.has(id))selected.delete(id);
+ else selected.add(id);
+ render();
+}
+
+function removePick(id){
+ picks=picks.filter(p=>p.id!==id);
+ selected.delete(id);
+ render();
+}
+
+function clearParlay(){selected.clear();render();}
+
+function render(){
+ const visible=picks.filter(p=>p.sport===sport);
+ document.getElementById("picks").innerHTML=visible.length?visible.map(p=>`
+ <div class="pick">
+  <div class="picktop">
+   <strong>${escapeHTML(p.player)}</strong>
+   <strong class="green">${p.probability}%</strong>
+  </div>
+  <div class="muted">${escapeHTML(p.matchup)} · ${escapeHTML(p.market)}</div>
+  <div class="muted">${p.direction} ${p.line}</div>
+  <div style="display:flex;gap:8px;margin-top:12px">
+   <button class="smallbtn" onclick="toggle(${p.id})">${selected.has(p.id)?"✓ Selected":"+ Add to parlay"}</button>
+   <button class="smallbtn" onclick="removePick(${p.id})">Remove</button>
+  </div>
+ </div>`).join(""):"<div class='muted'>No picks yet. Add a player prop above.</div>";
+
+ const chosen=picks.filter(p=>selected.has(p.id));
+ let combined=chosen.reduce((a,p)=>a*p.probability/100,1)*100;
+ document.getElementById("legs").textContent=chosen.length;
+ document.getElementById("prob").textContent=chosen.length?combined.toFixed(2)+"%":"--";
+ document.getElementById("odds").textContent=chosen.length?(100/combined).toFixed(2)+"x":"--";
+ document.getElementById("parlay").innerHTML=chosen.length?
+ chosen.map(p=>`<div class="muted">${escapeHTML(p.player)} — ${escapeHTML(p.direction)} ${p.line} ${escapeHTML(p.market)}</div>`).join("")
+ :"Select picks above to build your parlay.";
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+render();
+</script>
+</body>
+</html>

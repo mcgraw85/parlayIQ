@@ -1,0 +1,21 @@
+const apiBase = 'https://api.statyx.io/v1';
+
+async function api(path) {
+    if (!key()) {
+        throw Error('Add your Statyx API key first.');
+    }
+
+    let response = await fetch(apiBase + path, {
+        headers: {
+            'x-api-key': key(),
+            Accept: 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+        throw Error('API connection failed: ' + response.status);
+    }
+
+    let result = await response.json();
+    return result.data ?? result;
+}
